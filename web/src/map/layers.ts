@@ -30,7 +30,13 @@ export const DEFAULT_LAYERS: LayerVisibility = {
 /** Map layer ids per group. Vehicle groups are filtered in vehicles.ts instead. */
 export const GROUP_LAYERS: Record<LayerGroup, string[]> = {
   trains: [],
-  buses: ['bus-lines', 'bus-line-labels', 'vehicle-bus-clusters', 'vehicle-bus-cluster-count'],
+  buses: [
+    'bus-lines',
+    'bus-line-labels',
+    'vehicle-bus-dots',
+    'vehicle-bus-clusters',
+    'vehicle-bus-cluster-count',
+  ],
   stations: ['stations', 'station-labels', 'station-alerts'],
   bikes: ['bike-docks', 'bike-dock-clusters', 'bike-dock-cluster-count'],
   parking: [],

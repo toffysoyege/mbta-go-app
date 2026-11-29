@@ -25,8 +25,12 @@ import { attachVehicleIcons, iconRotation, vehicleIconName } from './vehicle-ico
 
 export const VEHICLES_SOURCE = 'vehicles';
 const BUS_CLUSTERS_SOURCE = 'vehicle-bus-clusters';
-/** Each bus is drawn from this zoom; below it, buses group into count bubbles. */
-export const BUS_DETAIL_ZOOM = 12.5;
+/**
+ * Each bus is drawn from this zoom; below it, buses group into quiet count
+ * bubbles and lone buses are small dots, so the default city view (zoom 13)
+ * reads as the subway with buses around it, not a field of yellow cars.
+ */
+export const BUS_DETAIL_ZOOM = 13.5;
 /** Bus route numbers show from this zoom (and on the selected bus at any zoom). */
 export const ROUTE_LABEL_ZOOM = 15;
 
@@ -200,14 +204,33 @@ export function attachVehicles(
       'icon-ignore-placement': true,
     },
   });
-  // Zoomed out, buses group into count bubbles; from zoom 12.5 each bus shows.
+  // Zoomed out, buses group into count bubbles; from BUS_DETAIL_ZOOM each bus shows.
   map.addSource(BUS_CLUSTERS_SOURCE, {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
     cluster: true,
-    clusterMaxZoom: 12,
+    clusterMaxZoom: Math.floor(BUS_DETAIL_ZOOM),
     clusterRadius: 36,
   });
+  // A lone bus below the detail zoom: a small yellow dot, so no bus vanishes.
+  map.addLayer({
+    id: 'vehicle-bus-dots',
+    type: 'circle',
+    source: BUS_CLUSTERS_SOURCE,
+    maxzoom: BUS_DETAIL_ZOOM,
+    filter: ['!', ['has', 'point_count']],
+    paint: {
+      'circle-color': transitColors.bus,
+      'circle-radius': 3.5,
+      'circle-stroke-color': '#FFFFFF',
+      'circle-stroke-width': 1,
+      'circle-opacity': ['case', ['get', 'stale'], 0.35, 1],
+      'circle-stroke-opacity': ['case', ['get', 'stale'], 0.35, 1],
+      'circle-pitch-scale': 'viewport',
+    },
+  });
+  // Bubbles stay quiet: a white disc with a thin bus-yellow ring and a small
+  // count, below the trains, so they say "buses here" without competing.
   map.addLayer({
     id: 'vehicle-bus-clusters',
     type: 'circle',
@@ -215,10 +238,12 @@ export function attachVehicles(
     maxzoom: BUS_DETAIL_ZOOM,
     filter: ['has', 'point_count'],
     paint: {
-      'circle-color': transitColors.bus,
-      'circle-radius': ['step', ['get', 'point_count'], 10, 10, 13, 40, 16],
-      'circle-stroke-color': '#FFFFFF',
-      'circle-stroke-width': 1.5,
+      'circle-color': interfaceColors.card,
+      'circle-opacity': 0.92,
+      'circle-radius': ['step', ['get', 'point_count'], 8, 10, 10, 40, 12],
+      'circle-stroke-color': transitColors.bus,
+      'circle-stroke-width': 2,
+      'circle-pitch-scale': 'viewport',
     },
   });
   map.addLayer({
@@ -230,17 +255,17 @@ export function attachVehicles(
     layout: {
       'text-field': ['get', 'point_count_abbreviated'],
       'text-font': ['Noto Sans Medium'],
-      'text-size': 10,
+      'text-size': 9,
       'text-allow-overlap': true,
     },
-    paint: { 'text-color': interfaceColors.foreground },
+    paint: { 'text-color': interfaceColors['muted-foreground'] },
   });
   map.addLayer({
     id: 'vehicles-buses',
     type: 'symbol',
     source: VEHICLES_SOURCE,
     minzoom: BUS_DETAIL_ZOOM,
-    filter: ['all', ['get', 'bus'], ['!', ['get', 'mine']]],
+    filter: ['all', ['get', 'bus'], ['!', ['get', 'mine']], ['!', ['get', 'selected']]],
     layout: {
       'icon-image': ['get', 'icon'],
       'icon-rotate': ['get', 'rotate'],
@@ -254,8 +279,8 @@ export function attachVehicles(
     id: 'vehicles',
     type: 'symbol',
     source: VEHICLES_SOURCE,
-    // Trains, and the rider's own vehicle (bus or train) at every zoom.
-    filter: ['any', ['get', 'mine'], ['!', ['get', 'bus']]],
+    // Trains, the rider's own vehicle, and the selected bus at every zoom.
+    filter: ['any', ['get', 'mine'], ['get', 'selected'], ['!', ['get', 'bus']]],
     layout: {
       // A train or bus car in its line color, headlight first (vehicle-icons.ts).
       'icon-image': ['get', 'icon'],
@@ -263,8 +288,8 @@ export function attachVehicles(
       'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
-      // Draw order: trains, then the rider's own vehicle on top.
-      'symbol-sort-key': ['case', ['get', 'mine'], 2, 1],
+      // Draw order: trains, the selected vehicle, then the rider's own on top.
+      'symbol-sort-key': ['case', ['get', 'mine'], 3, ['get', 'selected'], 2, 1],
     },
     paint: {
       // Faded when the position is more than 60 s old (SPEC-DETAILED freshness).
@@ -378,7 +403,9 @@ export function attachVehicles(
     if (map.getZoom() < BUS_DETAIL_ZOOM + 0.5) {
       map.getSource<GeoJSONSource>(BUS_CLUSTERS_SOURCE)?.setData({
         type: 'FeatureCollection',
-        features: features.filter((f) => f.properties['bus'] && !f.properties['mine']),
+        features: features.filter(
+          (f) => f.properties['bus'] && !f.properties['mine'] && !f.properties['selected'],
+        ),
       });
     }
     if (selected !== null) {
@@ -520,7 +547,7 @@ export function attachVehicles(
   live.start();
 
   // A tap selects the vehicle; the info panel shows it (no popup).
-  for (const layer of ['vehicles', 'vehicles-buses']) {
+  for (const layer of ['vehicles', 'vehicles-buses', 'vehicle-bus-dots']) {
     map.on('click', layer, (e) => {
       const id: unknown = e.features?.[0]?.properties['vehicle_id'];
       if (typeof id === 'string') select.onSelect?.(id);
