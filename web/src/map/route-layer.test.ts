@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanLeg } from '../api';
-import { routeData, routeIdsOf, routeStopsData } from './route-layer';
+import { alternativesPaint, routeData, routeIdsOf, routeStopsData } from './route-layer';
 
 const place = (name: string | null, lon: number) => ({
   name,
@@ -69,5 +69,17 @@ describe('the open trip on the map', () => {
       'Harvard Sq dock',
       'Central Sq dock',
     ]);
+  });
+});
+
+describe('the other trip options', () => {
+  it('are wide enough to compare while none is open, and step back once one is', () => {
+    const comparing = alternativesPaint(false);
+    const open = alternativesPaint(true);
+    expect(open['line-width']).toBeLessThan(comparing['line-width']);
+    expect(open['line-opacity']).toBeLessThan(comparing['line-opacity']);
+    // Neutral gray either way: the line colors stay the only strong color.
+    expect(comparing['line-color']).toBe('#737373');
+    expect(open['line-color']).toBe('#737373');
   });
 });

@@ -158,3 +158,20 @@ export function routeLayers(): LayerSpecification[] {
     },
   ];
 }
+
+/**
+ * The other trip options, drawn under the network. While comparing (none open)
+ * they are the choices, so they are wide enough to follow; once one is open
+ * they step back, thin and faint, so the open route is the only strong line.
+ */
+export function alternativesPaint(routeOpen: boolean): {
+  'line-color': string;
+  'line-width': number;
+  'line-opacity': number;
+} {
+  return {
+    'line-color': interfaceColors['muted-foreground'],
+    'line-width': routeOpen ? 3 : 6,
+    'line-opacity': routeOpen ? 0.35 : 0.5,
+  };
+}

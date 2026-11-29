@@ -11,6 +11,8 @@ const RATIO = 2;
 
 export const MARKER_IMAGES = {
   place: 'marker-place',
+  /** The selected place: the same pin, larger, with a dark edge. */
+  placeSelected: 'marker-place-selected',
   start: 'marker-a',
   destination: 'marker-b',
   pill: 'label-pill',
@@ -25,6 +27,13 @@ export const MARKER_IMAGES = {
   /** A station with an active service alert: a small amber warning triangle. */
   alert: 'alert-badge',
 } as const;
+
+/**
+ * Head radius of a place pin, and of the selected one: larger and edged in
+ * dark like the selection ring, so it needs no ring of its own.
+ */
+export const PLACE_PIN_R = 10;
+export const PLACE_PIN_SELECTED_R = 14;
 
 /** Amber for alerts only: the one non-transit accent on the map. */
 export const ALERT_COLOR = '#D97706';
@@ -49,19 +58,32 @@ function teardrop(ctx: CanvasRenderingContext2D, r: number) {
   ctx.closePath();
 }
 
-function pin(color: string, r: number, letter: string | null) {
-  const w = Math.ceil(r * 2 + 6);
-  const h = Math.ceil((r / 11) * 30 + 4);
+/** outlined: a dark edge outside the white one, for the selected place. */
+function pin(color: string, r: number, letter: string | null, outlined = false) {
+  const pad = outlined ? 3 : 0;
+  const w = Math.ceil(r * 2 + 6 + pad * 2);
+  const h = Math.ceil((r / 11) * 30 + 4 + pad * 2);
   const { c, ctx } = canvas(w, h);
   if (!ctx) return null;
-  ctx.translate(w / 2, h - 2);
+  ctx.translate(w / 2, h - 2 - pad);
   teardrop(ctx, r);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.lineWidth = letter ? 2.5 : 2;
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.stroke();
+  if (outlined) {
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = interfaceColors.foreground;
+    ctx.stroke();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = letter ? 2.5 : 2;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+  }
   const cy = -19 * (r / 11);
   if (letter) {
     ctx.fillStyle = '#FFFFFF';
@@ -175,7 +197,8 @@ export function addMarkerImages(map: MapLibreMap): void {
   const add = (id: string, img: ImageData | null, meta: Partial<StyleImageMetadata> = {}) => {
     if (img && !map.hasImage(id)) map.addImage(id, img, { pixelRatio: RATIO, ...meta });
   };
-  add(MARKER_IMAGES.place, pin(markerColors.place, 11, null));
+  add(MARKER_IMAGES.place, pin(markerColors.place, PLACE_PIN_R, null));
+  add(MARKER_IMAGES.placeSelected, pin(markerColors.place, PLACE_PIN_SELECTED_R, null, true));
   add(MARKER_IMAGES.start, pin(markerColors.start, 15, 'A'));
   add(MARKER_IMAGES.destination, pin(markerColors.destination, 15, 'B'));
   for (const [id, p] of [
