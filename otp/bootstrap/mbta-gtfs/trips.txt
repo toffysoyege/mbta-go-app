@@ -1,0 +1,3 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+Red,ALL,bootstrap-red-north,Alewife,1
+Red,ALL,bootstrap-red-south,Ashmont,0

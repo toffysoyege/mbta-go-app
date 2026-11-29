@@ -1,0 +1,91 @@
+# Local development services. Start with `make up`, stop with `make down`.
+# Versions are pinned by docs/SPEC.md. Never upgrade OTP as a side effect.
+
+name: live-t-map
+
+services:
+  postgres:
+    # PostgreSQL 16 + PostGIS 3.
+    image: postgis/postgis:16-3.5
+    # Back by itself if the system kills it (low memory); `docker compose stop`
+    # (make down, the failure drills) still stops it for good.
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-livetmap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-livetmap}
+      POSTGRES_DB: ${POSTGRES_DB:-livetmap}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Healthy only when the database accepts queries and PostGIS is installed.
+      test:
+        [
+          'CMD-SHELL',
+          'psql -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc "select postgis_lib_version()" | grep -q "^3\."',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    # Back by itself if the system kills it (low memory); `docker compose stop`
+    # (make down, the failure drills) still stops it for good.
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  otp:
+    # OpenTripPlanner, pinned to 2.10.0.
+    image: opentripplanner/opentripplanner:2.10.0
+    # Back by itself if the system kills it (low memory); `docker compose stop`
+    # (make down, the failure drills) still stops it for good.
+    restart: unless-stopped
+    # The image's /docker-entrypoint.sh passes /var/opentripplanner as the data folder.
+    #
+    # By default OTP serves the tiny bootstrap graph in otp/bootstrap/ (two Red
+    # Line stations), rebuilt on every start because it takes about 2 s. The
+    # real graph (PLAN item 1.8c) is built once by `make otp-graph`; then set
+    # OTP_DATA_DIR=./otp/graph and OTP_BUILD_ON_START=false so `make up` only
+    # loads it and never starts a multi-GB build by itself.
+    #
+    # Build and serve are separate steps on purpose: OTP 2.10.0 with
+    # `--build --serve` in one step serves an empty transit layer (every
+    # transit query fails with "Index N out of bounds for length 0").
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ "$${OTP_BUILD_ON_START}" = "true" ]; then /docker-entrypoint.sh --build --save || exit 1; fi
+        exec /docker-entrypoint.sh --load --serve
+    environment:
+      JAVA_OPTS: ${OTP_JAVA_OPTS:--Xmx2g}
+      OTP_BUILD_ON_START: ${OTP_BUILD_ON_START:-true}
+    ports:
+      - '127.0.0.1:${OTP_PORT:-8080}:8080'
+    volumes:
+      - ${OTP_DATA_DIR:-./otp/bootstrap}:/var/opentripplanner
+    healthcheck:
+      # The image has no curl or wget, so use bash's /dev/tcp to call the actuator.
+      test:
+        [
+          'CMD',
+          'bash',
+          '-c',
+          'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /otp/actuators/health HTTP/1.0\r\n\r\n" >&3 && grep -q "UP" <&3',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  postgres-data:

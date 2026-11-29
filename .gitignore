@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded and generated data
+data/
+*.zip
+*.osm.pbf
+*.pmtiles
+otp/graph/
+otp/*.obj
+otp/bootstrap/graph.obj
+
+# Playwright output
+test-results/
+playwright-report/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log

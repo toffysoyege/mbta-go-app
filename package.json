@@ -1,0 +1,41 @@
+{
+  "name": "live-t-map",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "api",
+    "workers",
+    "web"
+  ],
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "vitest run",
+    "test": "npm run typecheck && npm run lint && npm run format:check && npm run test:unit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^20.19.43",
+    "@types/pg": "^8.23.1",
+    "@types/yauzl": "^2.10.3",
+    "@types/yazl": "^3.3.1",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "node-pg-migrate": "^8.0.4",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7",
+    "yaml": "^2.9.1",
+    "yazl": "^3.3.1"
+  }
+}

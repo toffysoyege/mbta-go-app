@@ -1,0 +1,153 @@
+# Production stack for Live T map (PLAN 6.5c). See docs/DEPLOY.md.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# Only Caddy publishes ports (80 and 443). PostgreSQL, Redis, OTP, and the API
+# are reachable only on the stack's own network. Every service restarts by
+# itself if it exits or the host runs low on memory. Versions are pinned by
+# docs/SPEC.md (OTP 2.10.0; never upgrade it as a side effect).
+
+name: live-t-map-prod
+
+x-app: &app
+  build:
+    context: .
+    target: app
+  image: live-t-map-app:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    # The stack's own service names, over whatever .env says for local use.
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: '5432'
+    REDIS_URL: redis://redis:6379
+    OTP_URL: http://otp:8080
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-livetmap}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'psql -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc "select postgis_lib_version()" | grep -q "^3\."',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  otp:
+    image: opentripplanner/opentripplanner:2.10.0
+    restart: unless-stopped
+    # Serves the graph built beforehand (make otp-graph, or on the server; see
+    # docs/DEPLOY.md). Never builds on start in production.
+    command: ['--load', '--serve']
+    environment:
+      JAVA_OPTS: ${OTP_JAVA_OPTS:--Xmx2g}
+    volumes:
+      - ./otp/graph:/var/opentripplanner
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bash',
+          '-c',
+          'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /otp/actuators/health HTTP/1.0\r\n\r\n" >&3 && grep -q "UP" <&3',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  # Applies database migrations, then exits; the API waits for it.
+  migrate:
+    <<: *app
+    restart: 'no'
+    command:
+      [
+        'npx',
+        'node-pg-migrate',
+        '--migrations-dir',
+        'db/migrations',
+        '--migrations-table',
+        'pgmigrations',
+        'up',
+      ]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-livetmap}
+
+  api:
+    <<: *app
+    command: ['npx', 'tsx', 'api/src/server.ts']
+    volumes:
+      - ./data/tiles:/data/tiles:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      otp:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  vehicles:
+    <<: *app
+    command: ['npx', 'tsx', 'workers/src/vehicles/stream-cli.ts']
+
+  alerts:
+    <<: *app
+    command: ['npx', 'tsx', 'workers/src/alerts/alerts-cli.ts']
+
+  predictions:
+    <<: *app
+    command: ['npx', 'tsx', 'workers/src/predictions/predictions-cli.ts']
+
+  bikes:
+    <<: *app
+    command: ['npx', 'tsx', 'workers/src/bikes/bikes-cli.ts']
+
+  web:
+    build:
+      context: .
+      target: web
+    image: live-t-map-web:latest
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS (the public host name) in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-logs:/var/log/caddy
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-logs:

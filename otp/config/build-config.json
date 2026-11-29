@@ -1,0 +1,14 @@
+{
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "feedId": "mbta",
+      "source": "mbta-gtfs.zip"
+    }
+  ],
+  "osm": [
+    {
+      "source": "boston-mbta.osm.pbf"
+    }
+  ]
+}

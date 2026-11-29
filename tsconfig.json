@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "api/**/*.ts",
+    "workers/**/*.ts",
+    "scripts/**/*.ts",
+    "db/**/*.ts",
+    "*.config.ts",
+    "web/vite.config.ts",
+    "shared/**/*.ts"
+  ],
+  "exclude": ["**/node_modules", "**/dist"]
+}

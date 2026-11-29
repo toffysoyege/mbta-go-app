@@ -1,0 +1,5 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence
+bootstrap-red-north,10:05:00,10:05:00,70076,1
+bootstrap-red-north,10:14:00,10:14:00,70067,2
+bootstrap-red-south,10:05:00,10:05:00,70068,1
+bootstrap-red-south,10:14:00,10:14:00,70075,2

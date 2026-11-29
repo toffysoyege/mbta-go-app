@@ -1,0 +1,13 @@
+{
+  "name": "@live-t-map/workers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "pg": "^8.23.1",
+    "pmtiles": "^4.5.0",
+    "redis": "^5.12.4",
+    "yauzl": "^3.4.0"
+  }
+}

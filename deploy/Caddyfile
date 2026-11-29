@@ -1,0 +1,64 @@
+# Reverse proxy for Live T map in production (PLAN 6.5c, docs/DEPLOY.md).
+#
+# Privacy (SPEC-DETAILED, "Reverse proxy and server logs"): client IP addresses
+# are truncated in the access log (IPv4 to /24, IPv6 to /48), query strings are
+# dropped (they can hold search text or map coordinates), cookies and auth
+# headers are removed, and log files are kept 14 days. Trip requests are POSTs,
+# so coordinates never appear in URLs; request bodies are never logged.
+#
+# SITE_ADDRESS is the public host name (Caddy gets a TLS certificate for it).
+
+{
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep_for 336h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>uri regexp "\?.*$" ""
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Forwarded-For delete
+				request>headers>Referer delete
+			}
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# The API: trip planning, places, health, and the live WebSocket at /api/live.
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	# Map tiles (range requests), served by the API from data/tiles.
+	handle /tiles/* {
+		reverse_proxy api:3000
+	}
+	# The web app (built web/dist, including the self-hosted label fonts).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

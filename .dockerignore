@@ -1,0 +1,14 @@
+# Keep the build context small and free of secrets and local data.
+.env
+.env.*
+!.env.example
+.git
+node_modules
+**/node_modules
+web/dist
+data
+otp
+test-results
+playwright-report
+docs/nightly
+*.log

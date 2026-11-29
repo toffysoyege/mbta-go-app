@@ -1,0 +1,14 @@
+{
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "feedId": "mbta",
+      "source": "mbta-gtfs"
+    }
+  ],
+  "osm": [
+    {
+      "source": "bootstrap.pbf"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+place-pktrm,Park Street,42.35639,-71.0624,1,
+70075,Park Street,42.3562,-71.0627,0,place-pktrm
+70076,Park Street,42.3566,-71.0621,0,place-pktrm
+place-harsq,Harvard,42.373362,-71.118956,1,
+70067,Harvard,42.3736,-71.1187,0,place-harsq
+70068,Harvard,42.3731,-71.1192,0,place-harsq

@@ -1,0 +1,4 @@
+# The spec pins Node 20 (package.json engines, .nvmrc). Newer Node bundles a
+# different zlib, which changes deflate output and fails scripts/bootstrap-pbf.test.ts.
+[tools]
+node = "20"

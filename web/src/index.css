@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/*
+ * tweakcn Minimal Neutral, light only (docs/SPEC.md section 9).
+ * There is deliberately no dark variant: the viewer can't flip it.
+ * Values must match src/theme.ts (checked by a test).
+ */
+:root {
+  color-scheme: light only;
+
+  --background: #fafafa;
+  --card: #ffffff;
+  --foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --border: #e5e5e5;
+  --radius: 8px;
+
+  --transit-red: #da291c;
+  --transit-orange: #ed8b00;
+  --transit-blue: #003da5;
+  --transit-green: #00843d;
+  --transit-bus: #ffc72c;
+  --transit-silver: #7c878e;
+
+  --marker-bluebikes: #0ea5e9;
+  --marker-car: #374151;
+  --marker-place: #7c3aed;
+  --marker-start: #16a34a;
+  --marker-destination: #dc2626;
+  --marker-walk: #171717;
+
+  /* Map surface colors from the prototype (live-t-map.html); see theme.ts. */
+  --map-land: #f3f4f6;
+  --map-water: #cfe3f5;
+  --map-water-ink: #6f94b8;
+  --map-park: #dcebd5;
+  --map-road: #ffffff;
+  --map-road-casing: #e2e5ea;
+  --map-label: #9ca3af;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--foreground);
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--card);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+
+  --color-transit-red: var(--transit-red);
+  --color-transit-orange: var(--transit-orange);
+  --color-transit-blue: var(--transit-blue);
+  --color-transit-green: var(--transit-green);
+  --color-transit-bus: var(--transit-bus);
+  --color-transit-silver: var(--transit-silver);
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+
+  /* Flat: no shadows anywhere. */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+/*
+ * PLAN 6.4: on a phone (under Tailwind's md, 768 px), every control is at least
+ * 44 px in both directions, so a thumb can hit it, and text fields use 16 px
+ * text, so the phone does not zoom in on focus. Unlayered, so it outranks the
+ * size utilities; desktop keeps the compact sizes. MapLibre's own zoom buttons
+ * keep theirs (pinch zooms).
+ */
+@media (max-width: 767.98px) {
+  button,
+  select,
+  input,
+  [role='button'],
+  a[href] {
+    min-height: 44px;
+  }
+  button,
+  select,
+  [role='button'],
+  a[href] {
+    min-width: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .maplibregl-ctrl button {
+    min-height: 0;
+    min-width: 0;
+  }
+}
