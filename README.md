@@ -77,6 +77,16 @@ make dev
 
 Open **http://127.0.0.1:5173/**. This starts the API, the web app, and the live workers (vehicles, alerts, predictions, Bluebikes), and restarts any that stop. **Ctrl+C** stops it.
 
+To get bike-share trips, turn on the **Bluebikes** switch in Directions. It is off by default, and only shows when `.env` has `BLUEBIKES_ENABLED=true`.
+
+**On a laptop with less than 8 GB of memory:**
+
+```sh
+make lite
+```
+
+It runs the same app at the same address, but builds the web app once and serves the built files instead of running the dev server, and it skips the npm and npx wrapper processes. Pages load in well under a second instead of many seconds. Run `make lite` again after you change the code. Closing browser tabs helps too: OpenTripPlanner alone needs about 2.5 GB.
+
 **On your phone** (same Wi-Fi):
 
 ```sh
@@ -100,7 +110,8 @@ Stop `make dev` first: only one Vite dev server can run at a time. The browser t
 - **Nothing loads:** check that `make dev` is still running in its terminal, and that you opened `http://` for `make dev` and `https://` for `make phone`.
 - **"Trip planning is temporarily unavailable":** OpenTripPlanner is still loading its graph (one to two minutes after `make up`), or `.env` is missing `OTP_DATA_DIR=./otp/graph`.
 - **No vehicles:** check `MBTA_API_KEY` in `.env`; at night only a few vehicles run.
-- **Processes get killed:** the machine is low on memory; close other apps. `make dev` restarts what stops.
+- **Processes get killed, or pages take many seconds:** the machine is low on memory. Close other apps and browser tabs, and use `make lite` instead of `make dev`. Both restart what stops.
+- **No Bluebikes switch in Directions:** set `BLUEBIKES_ENABLED=true` in `.env` and start the app again.
 
 ## Project layout
 

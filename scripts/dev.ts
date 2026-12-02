@@ -2,13 +2,16 @@
 // together, and starts any of them again if it exits (scripts/supervise.ts).
 // Ctrl+C stops them all. `make dev DEV_ARGS=--no-workers` runs only the API
 // and the web server. Run it in your own terminal so the app does not depend
-// on any other session; open http://127.0.0.1:5173/.
+// on any other session; open http://127.0.0.1:5173/. `make lite` (--lite) is
+// the same on a laptop short of memory: the built web app, no npx/npm wrappers.
 //
 // Logs: the API's per-request lines are left out to keep the output readable;
 // warnings and errors are kept.
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { nextFailureCount, prefixLines, restartDelayMs } from './supervise.js';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { devProcs, nextFailureCount, prefixLines, restartDelayMs } from './supervise.js';
 
 interface Proc {
   name: string;
@@ -18,22 +21,18 @@ interface Proc {
 }
 
 const workers = !process.argv.includes('--no-workers');
-const procs: Proc[] = [
-  {
-    name: 'api',
-    cmd: ['npx', 'tsx', 'api/src/server.ts'],
-    quiet: (l) => l.includes('"level":30'),
-  },
-  { name: 'web', cmd: ['npm', 'run', 'dev', '-w', 'web'] },
-  ...(workers
-    ? [
-        { name: 'vehicles', cmd: ['npx', 'tsx', 'workers/src/vehicles/stream-cli.ts'] },
-        { name: 'alerts', cmd: ['npx', 'tsx', 'workers/src/alerts/alerts-cli.ts'] },
-        { name: 'predictions', cmd: ['npx', 'tsx', 'workers/src/predictions/predictions-cli.ts'] },
-        { name: 'bikes', cmd: ['npx', 'tsx', 'workers/src/bikes/bikes-cli.ts'] },
-      ]
-    : []),
-];
+// `make lite`: the built web app and no npx/npm wrappers (scripts/supervise.ts).
+const lite = process.argv.includes('--lite');
+// vite as the web workspace resolves it (npm may hoist it or not).
+const viteBin = lite
+  ? join(
+      dirname(createRequire(join(process.cwd(), 'web/package.json')).resolve('vite/package.json')),
+      'bin/vite.js',
+    )
+  : undefined;
+const procs: Proc[] = devProcs({ workers, lite, ...(viteBin ? { viteBin } : {}) }).map((p) =>
+  p.name === 'api' ? { ...p, quiet: (l: string) => l.includes('"level":30') } : p,
+);
 
 let stopping = false;
 const running = new Map<string, ChildProcess>();
