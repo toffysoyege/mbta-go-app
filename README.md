@@ -4,7 +4,7 @@ A Boston trip planner that shows every MBTA train and bus moving live on the map
 
 ![Live T map demo](docs/demo/live-t-map-tour.gif)
 
-**[Watch the full demo tour (MP4, 3½ min)](docs/demo/live-t-map-tour.mp4)**. The demo was recorded at night, when only a few vehicles run; in the daytime 300 to 400 are on the map.
+**[Watch the full demo tour (MP4, 2 min)](docs/demo/live-t-map-tour.mp4)**. It was recorded from the live app in the evening, with trips planned for 10:00 the next morning, and includes a Bluebikes trip. The waits for trip planning are cut out. The recording laptop has 5.8 GB of memory, where a plan can take 10 to 40 s.
 
 ## What it does
 
