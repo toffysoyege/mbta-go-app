@@ -225,10 +225,8 @@ export function App() {
           <button
             type="button"
             onClick={() => setSheet((s) => !s)}
-            aria-expanded={sheet}
-            className="flex h-8 shrink-0 flex-col items-center justify-center gap-1 border-b border-border text-xs text-muted-foreground md:hidden"
+            className="h-8 shrink-0 border-b border-border text-xs text-muted-foreground md:hidden"
           >
-            <span aria-hidden className="h-1 w-9 rounded-full bg-border" />
             {sheet ? 'Collapse list' : 'Expand list'}
           </button>
           {nav && (
@@ -273,10 +271,6 @@ export function App() {
                 selectedId={selection?.kind === 'place' ? selection.id : null}
                 onUseLocation={useLocation}
                 locationMessage={locationMessage}
-                // Phone: typing opens the list as a sheet, so results stay above the keyboard.
-                onSearchFocus={() => {
-                  if (window.matchMedia?.('(max-width: 767.98px)').matches) setSheet(true);
-                }}
               />
             )}
             {!navigating && tab === 'directions' && (

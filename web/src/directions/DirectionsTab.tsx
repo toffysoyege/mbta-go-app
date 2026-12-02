@@ -3,7 +3,7 @@
 // re-sorts without a new request, up to five comparison cards, and route
 // details. Bluebikes and Drive and park toggles stay hidden behind their gates.
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ApiError,
   getConfig,
@@ -15,7 +15,6 @@ import {
   type Rider,
 } from '../api';
 import { Button } from '../components/ui/button';
-import { LineBadge } from '../components/LineBadge';
 import { formatClock, formatDistance } from '../format';
 import { cn } from '../lib/utils';
 import type { TripStartInfo } from '../nav/trip-metric';
@@ -273,7 +272,7 @@ export function DirectionsTab({
             <div
               role="group"
               aria-label="Sort by"
-              className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2.5"
+              className="flex flex-wrap gap-1.5 border-b border-border p-3"
             >
               {PREFS.map((p) => (
                 <button
@@ -282,10 +281,8 @@ export function DirectionsTab({
                   aria-pressed={pref === p.id}
                   onClick={() => setPref(p.id)}
                   className={cn(
-                    'h-8 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    pref === p.id
-                      ? 'border-foreground bg-foreground text-card'
-                      : 'border-border bg-card text-foreground/80 hover:border-foreground/30 hover:text-foreground',
+                    'h-7 rounded-md border border-border px-2.5 text-xs',
+                    pref === p.id ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
                   )}
                 >
                   {p.label}
@@ -333,12 +330,11 @@ export function DirectionsTab({
             </div>
           )}
           <ul aria-label="Trip options">
-            {cards.map((o, i) => (
+            {cards.map((o) => (
               <li key={o.itinerary.itinerary_id} className="border-b border-border">
                 <OptionCard
                   option={o}
                   pref={pref}
-                  recommended={i === 0 && cards.length > 1}
                   alerts={alertsFor(alerts, { routes: optionRoutes(o) })}
                   onOpen={() => setOpenId(o.itinerary.itinerary_id)}
                 />
@@ -363,61 +359,24 @@ export function DirectionsTab({
   );
 }
 
-const minutes = (s: number) => Math.max(1, Math.round(s / 60));
-
-function WalkIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={cn('fill-none stroke-current stroke-2 [stroke-linecap:round]', className)}
-    >
-      <circle cx="13" cy="4.5" r="1.8" />
-      <path d="M10 21l2-6 3 3v3M9 12l2-4 3 2 2 3M11 8L8 10v3" />
-    </svg>
-  );
-}
-
-/** The legs in order: rides as line badges, walks as a figure and minutes. */
 function ModeChips({ option }: { option: RankedOption }) {
   return (
-    <span className="flex flex-wrap items-center gap-x-1 gap-y-1" aria-label="Modes">
+    <span className="flex flex-wrap items-center gap-1" aria-label="Modes">
       {option.itinerary.legs.map((l, i) => (
-        <span key={i} className="flex items-center gap-1">
-          {i > 0 && (
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className="h-3 w-3 fill-none stroke-muted-foreground stroke-[1.5]"
-            >
-              <path d="M6 4l4 4-4 4" />
-            </svg>
+        <span
+          key={i}
+          className={cn(
+            'rounded px-1.5 py-0.5 text-[11px]',
+            l.transit || l.rented_bike
+              ? 'font-medium text-white'
+              : 'border border-border text-muted-foreground',
           )}
-          {l.transit || l.rented_bike ? (
-            <LineBadge color={legColor(l)}>{legName(l)}</LineBadge>
-          ) : (
-            <span className="inline-flex h-5 items-center gap-0.5 text-[11px] text-muted-foreground">
-              <WalkIcon className="h-3.5 w-3.5" />
-              <span className="sr-only">{legName(l)} </span>
-              {minutes(l.duration_s)} min
-            </span>
-          )}
+          style={legColor(l) ? { background: legColor(l) ?? undefined } : undefined}
+        >
+          {legName(l)}
         </span>
       ))}
     </span>
-  );
-}
-
-/** Live or Scheduled, with a filled or hollow dot (no new colors). */
-function StatusDot({ live }: { live: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle',
-        live ? 'bg-foreground' : 'border border-muted-foreground',
-      )}
-    />
   );
 }
 
@@ -428,100 +387,55 @@ const optionRoutes = (o: RankedOption) =>
 function OptionCard({
   option,
   pref,
-  recommended = false,
   alerts,
   onOpen,
 }: {
   option: RankedOption;
   pref: Preference;
-  /** The first card for this preference, when there is a choice. */
-  recommended?: boolean;
   alerts: ServiceAlert[];
   onOpen: () => void;
 }) {
   const f = option.factors;
   const it = option.itinerary;
   const firstRide = it.legs.find((l) => l.transit);
-  const live = option.factors.confidence === 'live';
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={cn(
-        'group relative w-full space-y-2 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none',
-        recommended &&
-          'before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-foreground',
-      )}
+      className="w-full space-y-1.5 px-3 py-3 text-left hover:bg-muted"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="flex items-baseline gap-2">
-          <span
-            className="text-lg font-semibold tabular-nums tracking-tight"
-            data-testid="total-time"
-          >
-            {f.time_min} min
-          </span>
-          {recommended && (
-            <span className="rounded-full bg-foreground px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-card">
-              Recommended
-            </span>
-          )}
+        <span className="text-base font-semibold" data-testid="total-time">
+          {f.time_min} min
         </span>
-        <span
-          className={cn(
-            'text-sm tabular-nums',
-            f.fare.status === 'unknown' ? 'text-muted-foreground' : 'font-medium',
-          )}
-          data-testid="fare"
-          title={f.fare.status === 'estimated' ? 'Estimated fare' : undefined}
-        >
+        <span className="text-sm" data-testid="fare">
           {f.fare.label}
         </span>
       </div>
       <div className="text-xs text-muted-foreground">
-        <span className="tabular-nums">
-          Leave {formatClock(it.start)}, arrive {formatClock(it.end)}
-        </span>
-        {firstRide ? (
-          <span className={live ? 'text-foreground' : undefined}>
-            {' · '}
-            <StatusDot live={live} />
-            {statusLabel(option)}
-          </span>
-        ) : (
-          ''
-        )}
+        Leave {formatClock(it.start)}, arrive {formatClock(it.end)}
+        {firstRide ? ` · ${statusLabel(option)}` : ''}
       </div>
       <ModeChips option={option} />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        <span>
-          {f.transfers === 0
-            ? 'No transfers'
-            : `${f.transfers} transfer${f.transfers === 1 ? '' : 's'}`}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <WalkIcon className="h-3 w-3" />
-          {formatDistance(f.walk_m)} walking
-        </span>
+      <div className="text-xs text-muted-foreground">
+        {f.transfers === 0
+          ? 'No transfers'
+          : `${f.transfers} transfer${f.transfers === 1 ? '' : 's'}`}{' '}
+        · {formatDistance(f.walk_m)} walking
       </div>
-      <div className="text-xs font-medium" data-testid="reason">
+      <div className="text-xs" data-testid="reason">
         {option.reasons[pref]}
       </div>
       {alerts.length > 0 && (
-        <span className="block space-y-0.5" data-testid="option-alerts">
+        <span className="block space-y-0.5 pt-0.5" data-testid="option-alerts">
           {alerts.slice(0, 2).map((a) => (
-            <span
-              key={a.alert_id}
-              className="flex gap-1.5 rounded bg-[#D97706]/5 px-1.5 py-1 text-xs text-[#92400E]"
-            >
-              <span aria-hidden className="text-[#D97706]">
-                ⚠
-              </span>
+            <span key={a.alert_id} className="flex gap-1.5 text-xs text-[#B45309]">
+              <span aria-hidden>⚠</span>
               <span className="line-clamp-2">{a.header ?? 'Service alert on this route'}</span>
             </span>
           ))}
           {alerts.length > 2 && (
-            <span className="block px-1.5 text-xs text-muted-foreground">
+            <span className="block text-xs text-muted-foreground">
               +{alerts.length - 2} more alerts
             </span>
           )}
@@ -529,24 +443,6 @@ function OptionCard({
       )}
     </button>
   );
-}
-
-/** The rail beside a leg: solid in the line color, dashed for a bike, dotted for a walk. */
-function legRail(l: PlanLeg): { className: string; style?: CSSProperties } {
-  const color = legColor(l);
-  if (l.transit) {
-    return {
-      className: 'w-1 rounded-full',
-      style: { background: color ?? 'var(--muted-foreground)' },
-    };
-  }
-  if (l.rented_bike) {
-    return {
-      className: 'w-0 border-l-[3px] border-dashed',
-      style: { borderColor: color ?? 'var(--muted-foreground)' },
-    };
-  }
-  return { className: 'w-0 border-l-2 border-dotted border-muted-foreground/60' };
 }
 
 function RouteDetails({
@@ -559,14 +455,12 @@ function RouteDetails({
   onStart?: () => void;
 }) {
   const legs = option.itinerary.legs;
-  const f = option.factors;
   const changes = transfers(legs);
-  const hasRide = legs.some((l) => l.transit);
   let changeIdx = 0;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto max-md:flex-none max-md:overflow-visible">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <Button variant="ghost" size="sm" className="-ml-1" onClick={onBack}>
+      <div className="flex items-center justify-between border-b border-border p-3">
+        <Button variant="ghost" size="sm" onClick={onBack}>
           ← Options
         </Button>
         {onStart && (
@@ -575,87 +469,31 @@ function RouteDetails({
           </Button>
         )}
       </div>
-      {/* The open option at a glance: time, when, fare, and live or scheduled. */}
-      <div className="border-b border-border px-4 py-3" data-testid="route-summary">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xl font-semibold tabular-nums tracking-tight">
-            {f.time_min} min
-          </span>
-          <span
-            className={cn(
-              'text-sm tabular-nums',
-              f.fare.status === 'unknown' ? 'text-muted-foreground' : 'font-medium',
-            )}
-          >
-            {f.fare.label}
-            {f.fare.status === 'estimated' ? ' (estimated)' : ''}
-          </span>
-        </div>
-        <div className="mt-0.5 text-xs text-muted-foreground">
-          <span className="tabular-nums">
-            Leave {formatClock(option.itinerary.start)}, arrive {formatClock(option.itinerary.end)}
-          </span>
-          {hasRide && (
-            <span className={f.confidence === 'live' ? 'text-foreground' : undefined}>
-              {' · '}
-              <StatusDot live={f.confidence === 'live'} />
-              {statusLabel(option)}
-            </span>
-          )}
-          {' · '}
-          {f.transfers === 0
-            ? 'No transfers'
-            : `${f.transfers} transfer${f.transfers === 1 ? '' : 's'}`}
-        </div>
-        {(f.fare.notes ?? []).map((n) => (
-          <p key={n} className="mt-1.5 text-xs text-muted-foreground" data-testid="fare-note">
-            {n}
-          </p>
-        ))}
-      </div>
-      <ol aria-label="Route details" className="px-4 py-3">
+      <ol aria-label="Route details" className="space-y-3 p-3">
         {legs.map((l, i) => {
           const prevRide = legs.slice(0, i).some((x) => x.transit);
           const change = l.transit && prevRide ? changes[changeIdx++] : undefined;
-          const rail = legRail(l);
-          const color = legColor(l);
           return (
-            <li key={i} className="relative pb-4 pl-6 last:pb-0">
-              {/* The leg's rail and its start dot. */}
-              <span
-                aria-hidden
-                className={cn('absolute bottom-0 left-[5px] top-3', rail.className)}
-                style={rail.style}
-              />
-              <span
-                aria-hidden
-                className="absolute left-0 top-[3px] h-3 w-3 rounded-full border-2 bg-card"
-                style={{ borderColor: color ?? 'var(--muted-foreground)' }}
-              />
+            <li key={i} className="space-y-1">
               {change && (
                 <p
-                  className={cn(
-                    'mb-1.5 rounded px-1.5 py-1 text-xs',
-                    change.tight
-                      ? 'bg-[#D97706]/10 font-medium text-[#92400E]'
-                      : 'bg-muted text-muted-foreground',
-                  )}
+                  className={cn('text-xs', change.tight ? 'font-medium' : 'text-muted-foreground')}
                 >
                   Change at {change.at}: {change.minutes_available} min to make it
                   {change.walk_m > 0 ? `, ${formatDistance(change.walk_m)} walk` : ''}
                   {change.tight ? '. Tight connection, under 3 minutes.' : ''}
                 </p>
               )}
-              <p
-                className={cn(
-                  'text-sm',
-                  l.transit || l.rented_bike ? 'font-semibold' : 'font-medium',
-                )}
-              >
-                {legTitle(l)}
-              </p>
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="h-3 w-3 shrink-0 rounded-full border border-border"
+                  style={legColor(l) ? { background: legColor(l) ?? undefined } : undefined}
+                />
+                <span className="text-sm font-medium">{legTitle(l)}</span>
+              </div>
               {l.transit ? (
-                <div className="mt-0.5 space-y-0.5 text-xs text-muted-foreground">
+                <div className="ml-5 text-xs text-muted-foreground">
                   <p>
                     {`Board at ${l.from.name ?? 'the stop'}`}
                     {l.from.platform_code ? `, platform ${l.from.platform_code}` : ''}
@@ -667,13 +505,10 @@ function RouteDetails({
                   </p>
                 </div>
               ) : l.rented_bike ? (
-                <div
-                  className="mt-0.5 space-y-0.5 text-xs text-muted-foreground"
-                  data-testid="bike-leg"
-                >
+                <div className="ml-5 text-xs text-muted-foreground" data-testid="bike-leg">
                   <p>Pick up a bike at {l.from.name ?? 'the station'}</p>
                   <p>
-                    {`Ride ${formatDistance(l.distance_m)}, about ${minutes(l.duration_s)} min`}
+                    {`Ride ${formatDistance(l.distance_m)}, about ${Math.max(1, Math.round(l.duration_s / 60))} min`}
                   </p>
                   <p>Dock it at {l.to.name ?? 'the station'}</p>
                   {bikeCounts(l) && (
@@ -684,9 +519,9 @@ function RouteDetails({
                   )}
                 </div>
               ) : (
-                <div className="mt-0.5 text-xs text-muted-foreground">
+                <div className="ml-5 text-xs text-muted-foreground">
                   <p>
-                    {`${formatDistance(l.distance_m)}, about ${minutes(l.duration_s)} min`}
+                    {`${formatDistance(l.distance_m)}, about ${Math.max(1, Math.round(l.duration_s / 60))} min`}
                     {l.to.name ? ` to ${l.to.name}` : ''}
                   </p>
                   {l.steps.length > 0 && (
@@ -702,6 +537,15 @@ function RouteDetails({
           );
         })}
       </ol>
+      <p className="px-3 pb-3 text-xs text-muted-foreground">
+        {option.factors.fare.label}
+        {option.factors.fare.status === 'estimated' ? ' (estimated)' : ''}
+      </p>
+      {(option.factors.fare.notes ?? []).map((n) => (
+        <p key={n} className="px-3 pb-3 text-xs text-muted-foreground" data-testid="fare-note">
+          {n}
+        </p>
+      ))}
     </div>
   );
 }
