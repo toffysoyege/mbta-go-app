@@ -1,4 +1,4 @@
-.PHONY: bikes bikes-check dev phone phone-cert fonts places-parity up down db-up migrate migrate-down gtfs-check import otp-inputs otp-graph otp-check tiles places api web e2e mbta-key-check vehicles vehicles-route-types test-trips alerts predictions redis-up failure-drill test
+.PHONY: bikes bikes-check dev lite phone phone-cert fonts places-parity up down db-up migrate migrate-down gtfs-check import otp-inputs otp-graph otp-check tiles places api web e2e mbta-key-check vehicles vehicles-route-types test-trips alerts predictions redis-up failure-drill test
 
 COMPOSE_FILE := docker-compose.yml
 
@@ -157,6 +157,14 @@ web: node_modules
 # DEV_ARGS=--no-workers runs only the API and the web server.
 dev: migrate redis-up
 	npx tsx scripts/dev.ts $(DEV_ARGS)
+
+# make dev for a laptop short of memory (under 8 GB): builds the web app once
+# and serves it with vite preview (no dev-server compiling on every load), and
+# runs every process with node directly (no npx/npm wrapper processes). Same
+# address and restarts; code changes need make lite again.
+lite: migrate redis-up
+	npm run build -w web
+	node --import tsx scripts/dev.ts --lite $(DEV_ARGS)
 
 # Test on a phone on the same Wi-Fi: a self-signed certificate for this
 # machine's network address (in data/dev-cert, not committed), then make dev

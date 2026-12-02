@@ -30,7 +30,6 @@ import {
   routeIdsOf,
   routeLayers,
   routeStopsData,
-  alternativesPaint,
 } from './route-layer';
 import { decodePolyline } from './polyline';
 import { MAX_PINS } from './pins';
@@ -107,25 +106,6 @@ function pinData(pins: Pin[]): GeoJSONSourceSpecification['data'] {
 }
 
 const ALTERNATIVES_SOURCE = 'trip-alternatives';
-const SELECTED_PLACE_SOURCE = 'selected-place';
-
-function pointData(at: [number, number] | null): GeoJSONSourceSpecification['data'] {
-  return {
-    type: 'FeatureCollection',
-    features: at
-      ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties: {} }]
-      : [],
-  };
-}
-
-function setAlternativesPaint(map: MapLibreMap, routeOpen: boolean): void {
-  if (!map.getLayer('trip-alternatives')) return;
-  const paint = alternativesPaint(routeOpen);
-  map.setPaintProperty('trip-alternatives', 'line-color', paint['line-color']);
-  map.setPaintProperty('trip-alternatives', 'line-width', paint['line-width']);
-  map.setPaintProperty('trip-alternatives', 'line-opacity', paint['line-opacity']);
-}
-
 const ME_SOURCE = 'my-location';
 
 function meData(at: { lon: number; lat: number } | null): GeoJSONSourceSpecification['data'] {
@@ -355,18 +335,17 @@ export function MapView({
             type: 'geojson',
             data: alternativesData(alternativesRef.current),
           });
-          map.addLayer(
-            {
-              id: 'trip-alternatives',
-              type: 'line',
-              source: ALTERNATIVES_SOURCE,
-              layout: { 'line-cap': 'round', 'line-join': 'round' },
-              paint: alternativesPaint((routeRef.current?.length ?? 0) > 0),
-              // Under the network: where an option rides a line, the line's own
-              // color shows; the gray marks walks and the parts off the network.
+          map.addLayer({
+            id: 'trip-alternatives',
+            type: 'line',
+            source: ALTERNATIVES_SOURCE,
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': interfaceColors['muted-foreground'],
+              'line-width': 4,
+              'line-opacity': 0.35,
             },
-            map.getLayer('bus-lines') ? 'bus-lines' : undefined,
-          );
+          });
           // Live vehicles above the lines and stations (PLAN 3.7), pins on top.
           map.addSource(ROUTE_SOURCE, { type: 'geojson', data: routeData(routeRef.current) });
           map.addSource(ROUTE_STOPS_SOURCE, {
@@ -447,20 +426,6 @@ export function MapView({
             filter: ['!', ['has', 'point_count']],
             layout: {
               'icon-image': MARKER_IMAGES.place,
-              'icon-anchor': 'bottom',
-              'icon-allow-overlap': true,
-              'icon-ignore-placement': true,
-            },
-          });
-          // The selected place: a larger pin on top of the others (drawn even
-          // when it is not among the first MAX_PINS), ringed at its head.
-          map.addSource(SELECTED_PLACE_SOURCE, { type: 'geojson', data: pointData(null) });
-          map.addLayer({
-            id: 'place-pin-selected',
-            type: 'symbol',
-            source: SELECTED_PLACE_SOURCE,
-            layout: {
-              'icon-image': MARKER_IMAGES.placeSelected,
               'icon-anchor': 'bottom',
               'icon-allow-overlap': true,
               'icon-ignore-placement': true,
@@ -588,25 +553,15 @@ export function MapView({
     const map = mapRef.current;
     if (!map || !loaded) return;
     vehiclesRef.current?.setSelected(selection?.kind === 'vehicle' ? selection.vehicleId : null);
-    const placeAt = selection?.kind === 'place' ? selectedPlaceAt : null;
     const at =
       selection?.kind === 'station'
         ? selection.station.at
         : selection?.kind === 'bike'
           ? selection.at
-          : placeAt;
-    // A selected place is its own larger, dark-edged pin; the ring skips it.
-    if (selection?.kind !== 'vehicle') setSelectionPoint(map, at, placeAt ? 'place' : 'other');
-    map.getSource<GeoJSONSource>(SELECTED_PLACE_SOURCE)?.setData(pointData(placeAt));
-    // The small pin under the selected one is hidden, so only one pin shows.
-    if (map.getLayer('place-pins')) {
-      map.setFilter(
-        'place-pins',
-        selection?.kind === 'place'
-          ? ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'id'], selection.id]]
-          : ['!', ['has', 'point_count']],
-      );
-    }
+          : selection?.kind === 'place'
+            ? selectedPlaceAt
+            : null;
+    if (selection?.kind !== 'vehicle') setSelectionPoint(map, at);
   }, [selection, selectedPlaceAt, loaded]);
 
   useEffect(() => {
@@ -637,7 +592,6 @@ export function MapView({
     source.setData(routeData(route));
     map.getSource<GeoJSONSource>(ROUTE_STOPS_SOURCE)?.setData(routeStopsData(route));
     setNetworkFaded(map, (route?.length ?? 0) > 0);
-    setAlternativesPaint(map, (route?.length ?? 0) > 0);
     vehiclesRef.current?.setRoutes(routeIdsOf(route));
     fitRoute(route);
   }, [route]);

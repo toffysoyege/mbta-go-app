@@ -4,8 +4,6 @@
 import { useEffect, useState } from 'react';
 import { getPlace, PLACE_CATEGORY_SINGULAR, type PlacePage as PlacePageData } from '../api';
 import { Button } from '../components/ui/button';
-import { CloseIcon } from '../components/CloseIcon';
-import { LineBadge } from '../components/LineBadge';
 import { formatWalk } from '../format';
 
 export interface PlacePageProps {
@@ -43,60 +41,55 @@ export function PlacePage({
 
   const station = page?.nearest_station ?? null;
 
-  // One header row (title, category, Close), as in the other panels.
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <header className="flex items-start justify-between gap-2 px-4 pt-5 md:pt-3.5">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {page ? PLACE_CATEGORY_SINGULAR[page.place.place_category] : 'Place'}
-          </p>
-          {page && (
-            <h2 className="truncate text-lg font-semibold leading-tight tracking-tight">
-              {page.place.place_name}
-            </h2>
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative z-20 -mr-2 -mt-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={onBack}
-          aria-label="Close details"
-        >
-          <CloseIcon />
+      <div className="border-b border-border p-3">
+        <Button variant="ghost" size="sm" onClick={onBack} aria-label="Close details">
+          ✕ Close
         </Button>
-      </header>
+      </div>
       {failed && (
-        <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground">
-          This place is unavailable right now.
-        </p>
+        <p className="p-3 text-sm text-muted-foreground">This place is unavailable right now.</p>
       )}
-      {!failed && !page && (
-        <div className="space-y-2 px-4 pb-4 pt-2" aria-label="Loading">
-          <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="h-16 animate-pulse rounded-md bg-muted" />
-        </div>
-      )}
+      {!failed && !page && <p className="p-3 text-sm text-muted-foreground">Loading…</p>}
       {page && (
-        <article className="space-y-3 px-4 pb-4 pt-3">
+        <article className="space-y-4 p-3">
+          <header>
+            <h2 className="text-lg font-semibold tracking-tight">{page.place.place_name}</h2>
+            <p className="text-sm text-muted-foreground">
+              {PLACE_CATEGORY_SINGULAR[page.place.place_category]}
+            </p>
+          </header>
+
           <section
             aria-label="Nearest station"
-            className="rounded-md border border-border bg-card px-3 py-2.5"
+            className="rounded-md border border-border bg-card p-3"
           >
-            <h3 className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Nearest station
             </h3>
             {station ? (
               <>
-                <p className="mt-1 truncate text-sm font-semibold">{station.stop_name}</p>
-                <p className="text-[13px] text-muted-foreground" data-testid="walk">
+                <p className="mt-1 text-sm font-medium">{station.stop_name}</p>
+                <p className="text-sm text-muted-foreground" data-testid="walk">
                   {formatWalk(station.walk, station.straight_line_m)}
                 </p>
-                <ul className="mt-2 flex flex-wrap gap-1" aria-label="Lines">
+                <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Lines">
                   {station.routes.map((r) => (
-                    <li key={r.route_id}>
-                      <LineBadge color={r.route_color}>{r.route_long_name ?? r.route_id}</LineBadge>
+                    <li
+                      key={r.route_id}
+                      className="flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs"
+                    >
+                      <span
+                        aria-hidden
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{
+                          background: r.route_color
+                            ? `#${r.route_color}`
+                            : 'var(--muted-foreground)',
+                        }}
+                      />
+                      {r.route_long_name ?? r.route_id}
                     </li>
                   ))}
                 </ul>
@@ -106,16 +99,14 @@ export function PlacePage({
             )}
           </section>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Button size="sm" onClick={() => onDirections(page)}>
-              Directions
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => onStartHere(page)}>
+          <div className="flex gap-2">
+            <Button onClick={() => onDirections(page)}>Directions</Button>
+            <Button variant="outline" onClick={() => onStartHere(page)}>
               Start here
             </Button>
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Place data © OpenStreetMap contributors
             {page.place.place_source_updated_at
               ? `, as of ${new Date(page.place.place_source_updated_at).toLocaleDateString('en-US')}`

@@ -32,10 +32,6 @@ describe('map layers', () => {
     applyLayers(map as never, { ...DEFAULT_LAYERS, stations: false });
     expect(set).toEqual({ stations: 'none', 'bus-lines': 'visible' });
     expect(GROUP_LAYERS.parking).toEqual([]);
-    // Lone-bus dots and bus bubbles turn off with Buses, like the bus cars.
-    expect(GROUP_LAYERS.buses).toEqual(
-      expect.arrayContaining(['vehicle-bus-dots', 'vehicle-bus-clusters']),
-    );
   });
 });
 

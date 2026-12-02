@@ -1,13 +1,10 @@
-// The selected place, station, vehicle, or dock is the selection point. For a
-// station, vehicle, or dock it is a dark ring with a white edge, drawn above
-// everything, so it stands out without new colors; a selected place is a
-// larger dark-edged pin instead (MapView.tsx), so the ring skips it.
+// The selected place, station, vehicle, or dock: a dark ring with a white edge
+// around it, drawn above everything, so it stands out without new colors.
 
-import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { interfaceColors } from '../theme';
 
 export const SELECTION_SOURCE = 'selection';
-const NOT_PLACE: FilterSpecification = ['!=', ['get', 'kind'], 'place'];
 
 export function addSelectionLayer(map: MapLibreMap): void {
   map.addSource(SELECTION_SOURCE, {
@@ -18,7 +15,6 @@ export function addSelectionLayer(map: MapLibreMap): void {
     id: 'selection-ring',
     type: 'circle',
     source: SELECTION_SOURCE,
-    filter: NOT_PLACE,
     paint: {
       'circle-radius': 17,
       'circle-color': 'rgba(0,0,0,0)',
@@ -31,7 +27,6 @@ export function addSelectionLayer(map: MapLibreMap): void {
     id: 'selection-ring-edge',
     type: 'circle',
     source: SELECTION_SOURCE,
-    filter: NOT_PLACE,
     paint: {
       'circle-radius': 20,
       'circle-color': 'rgba(0,0,0,0)',
@@ -41,15 +36,11 @@ export function addSelectionLayer(map: MapLibreMap): void {
   });
 }
 
-export function setSelectionPoint(
-  map: MapLibreMap,
-  at: [number, number] | null,
-  kind: 'place' | 'other' = 'other',
-): void {
+export function setSelectionPoint(map: MapLibreMap, at: [number, number] | null): void {
   map.getSource<GeoJSONSource>(SELECTION_SOURCE)?.setData({
     type: 'FeatureCollection',
     features: at
-      ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties: { kind } }]
+      ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties: {} }]
       : [],
   });
 }
